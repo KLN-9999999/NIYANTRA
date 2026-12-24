@@ -1,8 +1,8 @@
 # Niyantra desktop implementation plan
 
-**Phase 1: not implemented. Release gate: closed. Phase 2: locked.**
+**Phase 1: in progress. Release gate: closed. Phase 2: locked.**
 
-The starting repository contains only the [project title](../../README.md). This document describes what to build and how to prove it works. There is no application, installer, live API test, Windows test result or performance measurement yet.
+The first desktop preview runs on Windows 11. See [setup, permissions and test commands](../../README.md). The status beneath each milestone describes the current implementation. The remaining lists and exit criteria are the target, not a statement that all those behaviors work.
 
 Niyantra will let a user describe an outcome by voice or text, watch the agent operate their Windows desktop, correct it mid-task and take control immediately. The reference is the requested observable behavior of Skydive, not its private implementation, assets or branding. Feature parity is an evaluation goal, not a claim.
 
@@ -14,7 +14,7 @@ Niyantra will let a user describe an outcome by voice or text, watch the agent o
 
 Each milestone is a work package. Its status applies to every listed feature until a feature gets its own status and evidence. Start testing in the milestone that introduces a capability; do not defer safety or integration tests until packaging.
 
-- **Not implemented:** no working product path. This is the initial status of every feature below.
+- **Not implemented:** no working product path.
 - **Partially implemented:** part of the path exists, but a required behavior is missing.
 - **Implemented but partially tested:** the path exists, but platform, live-service or acceptance evidence is incomplete.
 - **Fully implemented and tested:** the required checks passed on identified builds and environments, with links to evidence.
@@ -23,7 +23,7 @@ Record test outcomes separately as `NOT RUN`, `BLOCKED`, `FAILED` or `PASSED`. R
 
 ## Architecture
 
-Use one TypeScript workspace and a small C# Windows helper. Keep Windows-specific operations behind interfaces, but build only the Windows implementation. The following paths are proposed, not existing packages.
+Use one TypeScript workspace and a small C# Windows helper. Keep Windows-specific operations behind interfaces, but build only the Windows implementation. The following directories exist; their descriptions include planned responsibilities.
 
 - `apps/desktop/` — Electron main process owns session lifetime, trusted dialogs, permissions and worker supervision. A narrow preload bridge serves a React, Vite and Tailwind CSS interface and a separate read-only overlay.
 - `packages/contracts/` — versioned runtime schemas for IPC, tools, observations, task events, approvals and evidence. Generate TypeScript types and validate compatible C# fixtures from the same definitions.
@@ -61,7 +61,7 @@ The critical path is M0–M6 for the first verified typed task, M7–M10 for the
 
 ### M0 — Qualify the Windows stack
 
-**Status: Not implemented.** Start here.
+**Status: Partially implemented.** Windows 11 x64 build 26200, Node 24.9.0, .NET SDK 10.0.100 and Electron 45.8.2 exercised. SQLite loaded in Electron. Windows 10, alternate displays and credentialed provider qualification remain open.
 
 - Pin a supported Node.js LTS, pnpm, Electron, TypeScript, Vite, React, Tailwind, Playwright, SQLite driver, .NET LTS SDK and Windows SDK. Record versions, licenses, lockfiles and reproducible build prerequisites.
 - Provision interactive, non-administrator Windows 10 and Windows 11 x64 test machines with disposable accounts, working audio, one and two monitors, mixed DPI, browsers and representative desktop applications. Include a physical machine for takeover and microphone tests.
@@ -74,7 +74,7 @@ The critical path is M0–M6 for the first verified typed task, M7–M10 for the
 
 ### M1 — Build the Electron shell and trusted settings
 
-**Status: Not implemented.** Depends on M0.
+**Status: Implemented but partially tested.** The Electron launch test covers a new profile, default-deny settings, IPC rejection, history and a narrow window. Live key entry, removal and first-run consent still require supervised tests.
 
 - Create the workspace, strict type checks, linting, unit runner and a clean Windows build. Package only local renderer assets. Follow the [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security): sandbox renderers, isolate context, disable Node integration, enforce a restrictive CSP, validate IPC sender and payload, and deny unexpected navigation, popups and permissions.
 - Build a compact command window with an instruction field, current objective, live state, activity view and persistent controls. Keep unavailable capabilities disabled with an explanation. Do not display fabricated activity.
@@ -86,7 +86,7 @@ The critical path is M0–M6 for the first verified typed task, M7–M10 for the
 
 ### M2 — Establish native observation and human control
 
-**Status: Not implemented.** Depends on M1.
+**Status: Partially implemented.** The native self-test covers a WPF fixture, UIA, capture of its window and revocation before input. Physical takeover, double Escape under load, multi-display capture, region selection and full tree collection remain unqualified or missing.
 
 - Implement `ScreenCaptureEngine` with [Windows Graphics Capture](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture). Let the user grant a window or display; compose the virtual desktop only from authorized displays. Support active-window capture and bounded region crops. Handle resize, minimized windows, display changes, lock and capture loss.
 - Implement `ActiveWindowTracker`, `WindowChangeDetector` and `AccessibilityTreeCollector` using foreground/window events and [Windows UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-uiautomationoverview). Collect process/window identity, title, role, control type, name, permitted value, bounds, focus, enabled state, parent and child IDs. Bound tree depth, node count and query time. Never read password values.
@@ -98,7 +98,7 @@ The critical path is M0–M6 for the first verified typed task, M7–M10 for the
 
 ### M3 — Implement tools and enforce permissions
 
-**Status: Not implemented.** Depends on M2.
+**Status: Partially implemented.** Six schema-validated tools cover supported app launch, new Notepad drafts, bounded arithmetic, approved search, window inspection and highlighting. Arbitrary desktop actions, file changes, unrestricted text entry, and high-risk submissions are unavailable. The test for real Notepad requires a dedicated interactive account.
 
 Define each tool with an input schema, allowed scope, timeout, preconditions, side-effect class, cancellation behavior, expected postcondition and result schema. Reject unknown fields, unbounded strings, stale targets, ambiguous windows and out-of-scope paths. Do not expose general shell, script execution, arbitrary browser evaluation or raw IPC tools.
 
@@ -123,7 +123,7 @@ Show the destination, recipient, affected items, exact change and irreversible c
 
 ### M4 — Integrate Sarvam as a standalone package
 
-**Status: Not implemented.** Depends on M1 for credential access. Connect to real tools only after M3.
+**Status: Partially implemented.** All four provider adapters are wired, with deterministic transport tests. Live tests skipped without a test key. WebSocket reconnect, request-level diagnostics and spend limits need further work.
 
 The following are documented contracts, not evidence of successful calls. Recheck the linked official references, [model catalog](https://docs.sarvam.ai/api-reference/chat/models-v2) and account access when pinning the client and before release. Use [header authentication](https://docs.sarvam.ai/api-reference/authentication) with `api-subscription-key` from a trusted process. Never put the key in a URL, renderer, prompt or log.
 
@@ -161,7 +161,7 @@ On a broken stream, invalidate incomplete calls and stale audio. Reconnect only 
 
 ### M5 — Keep desktop state current during execution
 
-**Status: Not implemented.** Depends on M2 and M4.
+**Status: Partially implemented.** Foreground changes invalidate pending reads, and the UIA heartbeat backs off on static state. The window capture helper keeps the latest GPU frame and compares JPEGs. Explicit vision uses one approved image; continuous task-wide frame selection, region masking and multi-frame fusion are not implemented.
 
 `DesktopObservationService` runs concurrently with the task. **Continuous local frame acquisition is not continuous video ingestion by Sarvam.** Only selected still images leave the machine.
 
@@ -176,7 +176,7 @@ On a broken stream, invalidate incomplete calls and stale audio. Reconnect only 
 
 ### M6 — Deliver the autonomous text-to-action loop
 
-**Status: Not implemented.** Depends on M3–M5.
+**Status: Partially implemented.** Local commands and the cloud tool loop share authorization, interruption and verification. Tests cover rejection, stale responses, redirection and mismatched readback. Goal-level verification across arbitrary app workflows and autonomous recovery from dialogs remain open.
 
 Track input and execution separately so a new turn can arrive during an action. Journal state transitions without restoring live microphone or automation permissions on restart:
 
@@ -199,7 +199,7 @@ Implement **observe → understand → plan → act → observe → verify** as 
 
 ### M7 — Add live multilingual conversation
 
-**Status: Not implemented.** Depends on M4 and M6.
+**Status: Partially implemented.** Audio capture/playback and WebSocket paths exist. Replacing partials, final deduplication and barge-in have fixture coverage. Hardware, languages and mixed speech are not validated. Speech onset suspends actions; speculative preparation on partial text is not implemented.
 
 - Capture the selected microphone only during a visible listening session. Use a Windows audio device pipeline with echo control, mono conversion, resampling and bounded chunks. Handle unplug, mute, OS denial and network backpressure without saving audio.
 - Replace the provisional transcript in place, then commit each final once. Tune natural pauses and turn boundaries. Start safe, read-only work on stable partials: resolve the requested app, inspect granted state and prepare a tentative plan. No typing, clicks, writes or other consequential actions from incomplete speech.
@@ -211,7 +211,7 @@ Implement **observe → understand → plan → act → observe → verify** as 
 
 ### M8 — Complete the desktop experience and overlay
 
-**Status: Not implemented.** Depends on M5–M7.
+**Status: Partially implemented.** Command window, activity view, history, settings and a click-through overlay are wired. The overlay follows one target display. Mixed-DPI alignment, simultaneous display annotations and full accessibility checks remain open.
 
 - Prioritize the desktop: compact voice/text controls, live transcript, current objective, immediate stop, pause/resume and correction entry. Show the active application, last observation time, current action, warnings, recovery and verification in an expandable activity panel.
 - Create a transparent, always-on-top, non-focusable Electron `BrowserWindow` per display. Use [click-through windows](https://www.electronjs.org/docs/latest/tutorial/custom-window-interactions#click-through-windows) for target outlines, cursor rings, coordinates, arrows, captions and progress. Never block the underlying application.
@@ -223,7 +223,7 @@ Implement **observe → understand → plan → act → observe → verify** as 
 
 ### M9 — Operate browsers and coordinate applications
 
-**Status: Not implemented.** Depends on M3, M5 and M6.
+**Status: Partially implemented.** Search opens a managed Edge or Chrome window after approval. Edge passed an intercepted navigation and result test. Real search, Chrome qualification, Firefox, browser worker isolation and general web actions are outstanding.
 
 - Run headed Playwright in an isolated worker for approved, managed contexts. Use `chrome` and `msedge` channels where supported and a matching Playwright Firefox build. Never import cookies, take over a personal browser profile or weaken browser security settings.
 - Resolve pages and tabs by stable identity. Prefer accessible roles, labels, DOM state and normal actionability checks, then permitted UIA and visual fallback. Support navigation, search, menus, forms, scrolling, extraction, screenshots, approved uploads and downloads to scoped destinations.
@@ -234,7 +234,7 @@ Implement **observe → understand → plan → act → observe → verify** as 
 
 ### M10 — Finish persistence, privacy and recovery
 
-**Status: Not implemented.** Extends the M1 journal and M6 state machine.
+**Status: Partially implemented.** SQLite covers settings, sessions, opt-in turns, event and approval summaries, usage, restart handling, search, deletion, export and retention. Tests cover privacy defaults, restart, search and deletion. Field protection, detailed execution permits, migrations beyond the initial schema and disk-failure qualification remain open.
 
 - Store `sessions`, `tasks`, `plan_revisions`, `action_attempts`, `observations` (sanitized metadata only), `approvals`, `outcomes`, `usage`, `preferences`, `model_config` and `app_grants` in SQLite. Add optional `transcripts` only when configured. Index session time, task status and permitted searchable text.
 - Use transactions, migration tests, foreign keys and bounded retention. Record intent before dispatch and outcome afterward. A missing outcome after a crash means **unknown**; reconcile with the user before a new run. Never restore an execution permit.
@@ -245,7 +245,7 @@ Implement **observe → understand → plan → act → observe → verify** as 
 
 ## Workflow acceptance
 
-All six cases are **not implemented; tests not run**. Use disposable files, test accounts and authorized applications. Verify outcomes outside the planner.
+W1, W2, W4 and W5 are **not implemented**. W3 and W6 are **partially implemented** through search and control highlighting. None of the six full workflow tests has run. Use disposable files, test accounts and authorized applications. Verify outcomes outside the planner.
 
 - **W1 — Organize Downloads.** Inventory an approved test folder, preview proposed moves by type, handle duplicate names and locked files, obtain approval, move and verify every destination against the original inventory. No overwrite or unexplained loss. A second run should propose no redundant moves.
 - **W2 — Fix a project test.** Open a fixture Angular workspace in VS Code, run a registered test task, identify the failing assertion, present a scoped edit and request review. After authorization, rerun the registered task. Verify test results and that unrelated files did not change.
@@ -258,7 +258,7 @@ All six cases are **not implemented; tests not run**. Use disposable files, test
 
 ### M11 — Qualify the integrated desktop agent
 
-**Status: Not implemented. All tests: NOT RUN.** Depends on M0–M10.
+**Status: Partially implemented.** 28 deterministic tests passed locally, plus Electron startup and settings, the Edge fixture and native helper checks. [Desktop validation notes](../../README.md#checks) explain each runner. These are not a pass of E01–E20. Live cloud and dedicated Notepad runs were skipped.
 
 1. **Unit:** test schemas, risk decisions, approval binding, state transitions, timeouts, partial merging, frame selection, coordinate transforms, deduplication and verification predicates with deterministic clocks.
 2. **Integration:** use local SSE/WebSocket fixtures, a real temporary SQLite database, a controlled native app and local browser pages. Inject invalid streams, delayed responses, duplicate events, unresponsive UIA, changed focus and failed writes. Keep mocks out of shipping builds.
@@ -297,7 +297,7 @@ Each case needs a reproducible setup, independent assertion, cleanup and result 
 
 ## Performance
 
-**No measurements exist yet.** Instrument monotonic timestamps, correlated by session, task revision, action and utterance. Separate local overhead, provider time, network delay and human approval time. Do not include raw user content.
+**Initial diagnostic samples only.** One isolated helper run on Windows 11 build 26200 measured 255 ms for UIA discovery, Unicode write and readback, and 779 ms for first fixture capture plus JPEG decode. Earlier runs timed out during concurrent build/test activity. These single samples do not establish production latency or parity. Instrument monotonic timestamps, correlated by session, task revision, action and utterance. Separate local overhead, provider time, network delay and human approval time. Do not include raw user content.
 
 - **Speech:** first voiced microphone sample to first rendered partial; last voiced sample to final transcript; first eligible response text to first audible sample.
 - **Reasoning:** accepted instruction to first visible response and to first validated tool proposal.
@@ -312,7 +312,7 @@ Benchmark fixed workloads on identified hardware and network conditions. Report 
 
 ### M12 — Package, install and validate
 
-**Status: Not implemented.** Depends on M11. The following is the intended build interface; these scripts do not exist yet.
+**Status: Partially implemented.** A self-contained Windows x64 helper and NSIS build configuration exist. The following is the target release interface. Use the [current build commands](../../README.md#package-a-preview) for the development build. Signing, clean-machine installation and lifecycle certification remain open.
 
 1. Document the qualified Windows SDK, .NET SDK, Node.js, pnpm and native build prerequisites. Restore from the lockfile with `pnpm install --frozen-lockfile`. Provide `pnpm dev`, `pnpm check`, `pnpm test:unit`, `pnpm test:integration` and `dotnet test` for the helper solution.
 2. Provide `pnpm test:windows` for a dedicated interactive machine, `pnpm test:live` for authorized Sarvam calls and `pnpm test:e2e` for E01–E20 and W1–W6. Missing required inputs must produce a clear blocked result.
